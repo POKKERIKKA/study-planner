@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Smart Study Planner</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background: #f4f7fc;
+    text-align: center;
+    padding: 20px;
+}
+
+.container{
+    max-width: 800px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0px 0px 15px rgba(0,0,0,0.15);
+}
+
+h1{
+    color: #2c3e50;
+}
+
+input{
+    width: 90%;
+    padding: 12px;
+    margin: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+}
+
+button{
+    padding: 12px 20px;
+    margin: 10px;
+    background: #3498db;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover{
+    background: #2980b9;
+}
+
+.slot{
+    background: #eaf4ff;
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 8px;
+    text-align: left;
+}
+
+.break{
+    background: #fff3cd;
+}
+
+#timer{
+    font-size: 24px;
+    font-weight: bold;
+    color: #e74c3c;
+    margin-top: 15px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>📚 Smart Study Planner</h1>
+
+<input
+type="text"
+id="subjects"
+placeholder="Subjects (Maths, Science, English)"
+>
+
+<input
+type="number"
+id="chapters"
+placeholder="Number of Chapters Per Subject"
+>
+
+<input
+type="number"
+id="hours"
+placeholder="Study Hours Per Day"
+>
+
+<br>
+
+<button onclick="generatePlan()">
+Generate Timetable
+</button>
+
+<button onclick="startBreak(15)">
+☕ Start 15 Minute Break
+</button>
+
+<div id="timer"></div>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+function generatePlan(){
+
+    let subjects =
+    document.getElementById("subjects")
+    .value.split(",");
+
+    let chapters =
+    parseInt(document.getElementById("chapters").value);
+
+    let studyHours =
+    parseInt(document.getElementById("hours").value);
+
+    let result =
+    document.getElementById("result");
+
+    result.innerHTML = "";
+
+    if(
+        subjects[0] === "" ||
+        isNaN(chapters) ||
+        isNaN(studyHours)
+    ){
+        alert("Please fill all fields.");
+        return;
+    }
+
+    let startHour = 7;
+    let startMinute = 30;
+
+    let sessionMinutes = 90;
+    let breakMinutes = 15;
+
+    let totalMinutes =
+    studyHours * 60;
+
+    let sessions =
+    Math.floor(totalMinutes / sessionMinutes);
+
+    let chapter = 1;
+    let subjectIndex = 0;
+
+    result.innerHTML =
+    "<h2>Today's Study Schedule</h2>";
+
+    for(let i=0;i<sessions;i++){
+
+        let endHour = startHour;
+        let endMinute =
+        startMinute + sessionMinutes;
+
+        while(endMinute >= 60){
+            endMinute -= 60;
+            endHour++;
+        }
+
+        let subject =
+        subjects[subjectIndex].trim();
+
+        result.innerHTML +=
+        `
+        <div class="slot">
+        <strong>
+        ${formatTime(startHour,startMinute)}
+        -
+        ${formatTime(endHour,endMinute)}
+        </strong>
+        <br>
+        📖 ${subject}
+        - Chapter ${chapter}
+        </div>
+        `;
+
+        startHour = endHour;
+        startMinute = endMinute;
+
+        if(i !== sessions-1){
+
+            let breakEndHour = startHour;
+            let breakEndMinute =
+            startMinute + breakMinutes;
+
+            while(breakEndMinute >= 60){
+                breakEndMinute -= 60;
+                breakEndHour++;
+            }
+
+            result.innerHTML +=
+            `
+            <div class="slot break">
+            ☕ Break
+            <br>
+            ${formatTime(startHour,startMinute)}
+            -
+            ${formatTime(breakEndHour,breakEndMinute)}
+            </div>
+            `;
+
+            startHour = breakEndHour;
+            startMinute = breakEndMinute;
+        }
+
+        subjectIndex++;
+
+        if(subjectIndex >= subjects.length){
+            subjectIndex = 0;
+            chapter++;
+
+            if(chapter > chapters){
+                chapter = chapters;
+            }
+        }
+    }
+}
+
+function formatTime(hour,minute){
+
+    let suffix = "AM";
+
+    if(hour >= 12){
+        suffix = "PM";
+    }
+
+    let displayHour = hour;
+
+    if(displayHour > 12){
+        displayHour -= 12;
+    }
+
+    if(displayHour === 0){
+        displayHour = 12;
+    }
+
+    return displayHour +
+    ":" +
+    String(minute).padStart(2,'0')
+    +
+    " " +
+    suffix;
+}
+
+function startBreak(minutes){
+
+    let seconds = minutes * 60;
+
+    let timerDisplay =
+    document.getElementById("timer");
+
+    let timer = setInterval(function(){
+
+        let mins =
+        Math.floor(seconds / 60);
+
+        let secs =
+        seconds % 60;
+
+        timerDisplay.innerHTML =
+        "☕ Break Time: " +
+        mins +
+        ":" +
+        String(secs).padStart(2,'0');
+
+        seconds--;
+
+        if(seconds < 0){
+
+            clearInterval(timer);
+
+            timerDisplay.innerHTML =
+            "📚 Break Finished!";
+
+            let audioContext =
+            new (
+                window.AudioContext ||
+                window.webkitAudioContext
+            )();
+
+            let oscillator =
+            audioContext.createOscillator();
+
+            let gainNode =
+            audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(
+                audioContext.destination
+            );
+
+            oscillator.frequency.value = 1000;
+            oscillator.type = "sine";
+
+            oscillator.start();
+
+            setTimeout(function(){
+                oscillator.stop();
+            },1500);
+
+            alert(
+            "📚 Break Finished! Time to Study Again!"
+            );
+        }
+
+    },1000);
+}
+
+</script>
+
+</body>
+</html>
